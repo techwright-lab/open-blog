@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Post writes accept `category` as an object, through the JSON API, the MCP post tools, and Ruby operations. `{slug: "guides"}` finds the category by slug only. `{name: "Guides"}` finds the category by name, or creates it with a slug made from the name. The string form does not change.
+- A new 422 error, `unknown_category`, refuses a `{slug:}` that no category has. `details` contains the slug, and Open Blog writes no post, category, or author. An integration that sends a stale slug now gets this refusal, not a new public category or a post in a different category.
+
 ## [0.5.0] - 2026-10-29
 
 ### Added

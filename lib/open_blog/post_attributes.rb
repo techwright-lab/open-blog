@@ -32,9 +32,8 @@ module OpenBlog
       validate_types
       assign_scalars
       assign_author if @attributes.key?(:author) || @post.author.nil?
-      %i[category series].each do |field|
-        @post.public_send("#{field}=", taxonomy(OpenBlog.const_get(field.to_s.classify), @attributes[field])) if @attributes.key?(field)
-      end
+      @post.category = category(@attributes[:category]) if @attributes.key?(:category)
+      @post.series = taxonomy(Series, @attributes[:series]) if @attributes.key?(:series)
       assign_faq if @attributes.key?(:faq)
       assign_tags if @attributes.key?(:tags)
       %i[cover_image social_image].each do |field|
@@ -57,9 +56,8 @@ module OpenBlog
       if @attributes.key?(:series_position) && !@attributes[:series_position].nil?
         invalid(:series_position) unless @attributes[:series_position].is_a?(Integer) && @attributes[:series_position].positive?
       end
-      %i[category series].each do |field|
-        invalid(field) if @attributes.key?(field) && !@attributes[field].nil? && !@attributes[field].is_a?(String)
-      end
+      invalid(:series) if @attributes.key?(:series) && !@attributes[:series].nil? && !@attributes[:series].is_a?(String)
+      validate_category if @attributes.key?(:category)
       if @attributes.key?(:body_format)
         format = @attributes[:body_format]
         unless (format.is_a?(String) || format.is_a?(Symbol)) && OpenBlog.config.body_formats.map(&:to_s).include?(format.to_s)
@@ -121,6 +119,25 @@ module OpenBlog
       end
       @post.author = author
       @post.author_name = author.name
+    end
+
+    def validate_category
+      value = @attributes[:category]
+      return if value.nil? || value.is_a?(String)
+      invalid(:category) unless value.is_a?(Hash)
+      fields = value.symbolize_keys
+      invalid(:category) if fields.empty? || (fields.keys - %i[name slug]).any?
+      invalid(:category) unless fields.values.all? { |field| field.is_a?(String) && field.present? }
+    end
+
+    def category(value)
+      return taxonomy(Category, value) unless value.is_a?(Hash)
+      fields = value.symbolize_keys
+      if fields.key?(:slug)
+        Category.find_by(slug: fields[:slug]) || raise(Error::UnknownCategory.new(details: [ fields[:slug] ]))
+      else
+        Category.find_by(name: fields[:name]) || Category.create!(name: fields[:name])
+      end
     end
 
     def taxonomy(model, value)

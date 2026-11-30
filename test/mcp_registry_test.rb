@@ -74,4 +74,16 @@ class McpRegistryTest < ActiveSupport::TestCase
     category = OpenBlog::Mcp.definitions.find { |entry| entry.name == "blog_save_category" }.call({ name: "Hiking" }, actor: actor)
     assert_equal "hiking", category["slug"]
   end
+
+  test "post tools accept a category object and refuse an unknown slug while list filters stay strings" do
+    actor = OpenBlog::Actor.new(name: "Editor")
+    OpenBlog::Category.create!(name: "Guides")
+    save = OpenBlog::Mcp.definitions.find { |entry| entry.name == "blog_save_draft" }
+    result = save.call({ title: "Stale", body: "Text.", category: { slug: "old-guides" } }, actor: actor)
+    assert_equal [ "unknown_category", [ "old-guides" ] ], result["error"].values_at("code", "details")
+    assert_equal 0, OpenBlog::Post.count
+    assert_equal "guides", save.call({ title: "Fresh", body: "Text.", category: { slug: "guides" } }, actor: actor).dig("post", "category", "slug")
+    list = OpenBlog::Mcp.definitions.find { |entry| entry.name == "blog_list_posts" }
+    assert_equal({ "type" => [ "string", "null" ] }, list.input_schema.deep_stringify_keys.dig("properties", "category"))
+  end
 end
