@@ -219,6 +219,36 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
     assert_equal 0, OpenBlog::Post.count
   end
 
+  test "a category slug selects only that category and an unknown slug writes nothing" do
+    guides = OpenBlog::Category.create!(name: "Guides")
+    decoy = OpenBlog::Category.create!(name: "old-guides", slug: "archive")
+    post "/blog/api/v1/posts", params: content.merge(category: { slug: "old-guides" }), as: :json
+    assert_error 422, "unknown_category", [ "old-guides" ]
+    assert_equal [ 0, 0, 2 ], [ OpenBlog::Post.count, OpenBlog::Author.count, OpenBlog::Category.count ]
+
+    post "/blog/api/v1/posts", params: content.merge(category: { slug: "guides" }), as: :json
+    assert_response :created
+    id = response.parsed_body.dig("post", "id")
+    assert_equal guides, OpenBlog::Post.find(id).category
+    patch "/blog/api/v1/posts/#{id}", params: { title: "Renamed", category: { slug: "missing" } }, as: :json
+    assert_error 422, "unknown_category", [ "missing" ]
+    assert_equal [ "Seed starting", guides ], OpenBlog::Post.find(id).then { |stored| [ stored.title, stored.category ] }
+    patch "/blog/api/v1/posts/#{id}", params: { category: "old-guides" }, as: :json
+    assert_equal decoy, OpenBlog::Post.find(id).category
+
+    patch "/blog/api/v1/posts/#{id}", params: { category: { name: "Field Notes" } }, as: :json
+    assert_equal "field-notes", OpenBlog::Post.find(id).category.slug
+    patch "/blog/api/v1/posts/#{id}", params: { category: { name: "Guides" } }, as: :json
+    assert_equal [ guides, 3 ], [ OpenBlog::Post.find(id).category, OpenBlog::Category.count ]
+
+    patch "/blog/api/v1/posts/#{id}", params: { category: { slug: "guides", id: guides.id } }, as: :json
+    assert_error 422, "unknown_field", [ "category.id" ]
+    [ {}, { slug: "" }, { name: 7 } ].each do |invalid|
+      patch "/blog/api/v1/posts/#{id}", params: { category: invalid }, as: :json
+      assert_error 422, "validation_failed", [ "category" ]
+    end
+  end
+
   private
 
   def content

@@ -143,6 +143,28 @@ Post IDs in these routes can also be slugs. Send JSON fields directly at the top
 
 The list endpoint accepts `status`, `category`, `tag`, `author`, `series`, `q`, `page`, and `per_page`; pagination defaults to 25 and permits at most 100 posts per page.
 
+### Category
+
+A post write accepts `category` as a string, an object, or null. Null removes the category.
+
+| Value | Result |
+| --- | --- |
+| `{"slug": "guides"}` | Open Blog finds the category by slug only. If no category has this slug, the request returns 422 `unknown_category` with the slug in `details`, and Open Blog writes nothing. |
+| `{"name": "Guides"}` | Open Blog finds the category by name. If no category has this name, Open Blog creates it and makes its slug from the name. |
+| `"guides"` | Open Blog finds the category by slug, then by name. If neither matches, Open Blog creates a category with this name. |
+
+Send the slug when your integration keeps a copy of the category list. A stale slug then gives a refusal, not a new public category or a post in the wrong category. To correct it, read `GET /categories` again. When the object contains both `slug` and `name`, Open Blog uses only the slug.
+
+```sh
+curl -s -X POST https://example.com/blog/api/v1/posts \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"Pruning","body":"When to prune.","category":{"slug":"old-guides"}}'
+```
+
+```json
+{"error":{"code":"unknown_category","message":"No category has this slug. Read the category list and send an existing slug.","details":["old-guides"]}}
+```
+
 ```sh
 curl -s "https://example.com/blog/api/v1/posts?status=published&per_page=2" -H "Authorization: Bearer $TOKEN"
 ```
@@ -213,10 +235,10 @@ These error codes are used by the current endpoints:
 | 403 | `scope_required` |
 | 404 | `not_found` |
 | 409 | `identity_conflict`, `slug_reserved`, `post_is_public`, `revision_mismatch`, `already_changed_in_gem` |
-| 422 | `validation_failed`, `unknown_field`, `change_type_required`, `correction_note_required`, `approval_required`, `approval_incomplete`, `refused_by_host`, `body_format_not_permitted`, `slug_not_supported`, `image_not_permitted` |
+| 422 | `validation_failed`, `unknown_field`, `change_type_required`, `correction_note_required`, `approval_required`, `approval_incomplete`, `refused_by_host`, `body_format_not_permitted`, `slug_not_supported`, `image_not_permitted`, `unknown_category` |
 | 429 | `rate_limited` |
 
-`details` is always an array. It can identify rejected fields, a required scope, or messages supplied by the host publication hook. No token secret appears in API response objects.
+`details` is always an array. It can identify rejected fields, a required scope, an unknown category slug, or messages supplied by the host publication hook. No token secret appears in API response objects.
 
 ## Images
 

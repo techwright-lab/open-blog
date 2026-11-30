@@ -3,6 +3,15 @@ require "capybara/rails"
 require "selenium-webdriver"
 require "digest"
 
+# Chrome 158 refuses the "*" origin that Capybara 3.40 sends when it resets a session.
+module ChromeStorageResetOrigin
+  def execute_cdp(command, **parameters)
+    return super unless command == "Storage.clearDataForOrigin" && parameters[:origin] == "*"
+    super(command, **parameters, origin: Capybara.current_session.server.base_url)
+  end
+end
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageResetOrigin)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 900 ] do |options|
     options.add_argument("no-sandbox")

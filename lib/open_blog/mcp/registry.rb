@@ -4,9 +4,10 @@ module OpenBlog
       module_function
 
       def definitions
+        filters = Schemas.fields(ApiFields::POST_LIST).merge("category" => Schemas.text(nullable: true))
         [
-          endpoint("list_posts", :read, "posts", :index, fields: ApiFields::POST_LIST),
-          endpoint("search_posts", :read, "posts", :index, fields: ApiFields::POST_LIST, required: [ :q ]),
+          endpoint("list_posts", :read, "posts", :index, properties: filters),
+          endpoint("search_posts", :read, "posts", :index, properties: filters, required: [ :q ]),
           endpoint("get_post", :read, "posts", :show, id: :required),
           endpoint("get_post_records", :read, "records", :show, id: :required),
           endpoint("check_post", :read, "findings", :show, id: :required),

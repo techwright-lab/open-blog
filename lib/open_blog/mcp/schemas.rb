@@ -36,6 +36,9 @@ module OpenBlog
         when :faq then { type: "array", items: object(fields(ApiFields::POST_NESTED.fetch(:faq)), required: %w[question answer]) }
         when :author
           { anyOf: [ text, object(fields(ApiFields::POST_NESTED.fetch(:author)), required: [ "name" ]) ] }
+        when :category
+          category = object(fields(ApiFields::POST_NESTED.fetch(:category)).transform_values { { type: "string", minLength: 1 } })
+          { anyOf: [ text(nullable: true), category.merge(minProperties: 1) ] }
         when :cover_image, :social_image, :avatar
           { anyOf: [ { type: "null" }, image ] }
         when :approval
@@ -55,7 +58,7 @@ module OpenBlog
         when :change then { type: "string", enum: %w[substantive correction maintenance] }
         when :status then { type: "string", enum: %w[draft scheduled published archived] }
         when :body, :description, :search_title, :search_description, :canonical_url, :cover_alt, :external_id,
-            :category, :series, :provenance_evidence, :publish_at, :first_published_at, :last_modified_at,
+            :series, :provenance_evidence, :publish_at, :first_published_at, :last_modified_at,
             :first_published_evidence, :last_modified_evidence, :declared_first_published_at, :source_body_sha256,
             :bio, :url, :host_reference, :new_path, :redirect_to, :moved_on
           text(nullable: true)

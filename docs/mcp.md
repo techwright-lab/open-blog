@@ -54,7 +54,7 @@ Tool results contain the same JSON object in text content and structured content
 | `blog_get_page_views` | Read daily article counts or top articles |
 | `blog_get_surface_report` | Inspect fetched reader pages and publishing records |
 
-Tools use the fields in the [JSON API reference]({% link api.md %}). Pass `id` for a specific post; publish accepts an optional ID, and draft saves use slug or external-ID upsert. Category, author, and series saves use an optional numeric ID to select an update. Redirect save creates a new record. Correction always selects the correction change type and requires a note. Image upload takes either `{url}` or `{base64, filename, content_type}`. MCP list sizes are additionally capped by `config.mcp.max_page_size` (default 50).
+Tools use the fields in the [JSON API reference]({% link api.md %}). Pass `id` for a specific post; publish accepts an optional ID, and draft saves use slug or external-ID upsert. Category, author, and series saves use an optional numeric ID to select an update. Redirect save creates a new record. Correction always selects the correction change type and requires a note. Image upload takes either `{url}` or `{base64, filename, content_type}`. Post tools accept `category` as a string or as `{slug}` or `{name}`, as in the [category rules]({% link api.md %}#category). An unknown slug returns `isError: true` with the code `unknown_category`, and nothing is written. The `category` filter of `blog_list_posts` and `blog_search_posts` stays a string. MCP list sizes are additionally capped by `config.mcp.max_page_size` (default 50).
 
 ## Embedding in a host MCP server
 
