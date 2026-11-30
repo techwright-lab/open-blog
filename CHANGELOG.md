@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
 ### Added
 
 - Post writes accept `category` as an object, through the JSON API, the MCP post tools, and Ruby operations. `{slug: "guides"}` finds the category by slug only. `{name: "Guides"}` finds the category by name, or creates it with a slug made from the name. The string form does not change.
