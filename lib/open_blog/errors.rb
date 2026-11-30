@@ -20,6 +20,7 @@ module OpenBlog
       already_changed_in_gem: [ 409, "This post has changed since its adoption." ],
       validation_failed: [ 422, "One or more fields are invalid." ],
       unknown_field: [ 422, "The request contains unsupported fields." ],
+      unknown_category: [ 422, "No category has this slug. Read the category list and send an existing slug." ],
       change_type_required: [ 422, "This update changes the public revision. Send change: substantive, correction or maintenance." ],
       correction_note_required: [ 422, "A correction needs a note describing what changed." ],
       approval_required: [ 422, "This publication requires approval with facts checked." ],
